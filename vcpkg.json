@@ -1,0 +1,13 @@
+{
+    "name": "grpc-libevent-engine",
+    "version": "0.1.0",
+    "description": "Libevent support for gRPC event engine",
+    "homepage": "https://github.com/lariat-app/lariat-data-platform",
+    "license": "MIT",
+    "dependencies": [
+        "c-ares",
+        "libevent",
+        "grpc",
+        "protobuf"
+    ]
+}
