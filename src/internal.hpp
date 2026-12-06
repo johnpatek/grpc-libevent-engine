@@ -72,6 +72,18 @@ namespace libevent_engine
     std::unique_ptr<ITimer> NewTimer(
         struct event_base *base,
         const std::shared_ptr<Executor> &executor);
+
+    struct IAsyncChannelFactory
+    {
+        virtual void CreateChannel(EventEngine::OnChannelCreated on_channel_created,
+            const ::grpc::string& target,
+            const std::shared_ptr<::grpc::ChannelCredentials> &creds,
+            const ::grpc::ChannelArguments& args) = 0;
+    };
+
+    std::unique_ptr<IAsyncChannelFactory> NewAsyncChannelFactory(
+        struct event_base *base,
+        const std::shared_ptr<Executor> &executor);
 }
 
 #endif // INTERNAL_HPP

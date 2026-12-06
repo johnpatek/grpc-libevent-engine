@@ -11,7 +11,7 @@
 
 class GreeterServiceImpl final : public example::Greeter::Service
 {
-    grpc::Status SayHello(grpc::ServerContext* context, const example::HelloRequest* request, example::HelloReply* reply) override
+    grpc::Status SayHello(grpc::ServerContext* /*context*/, const example::HelloRequest* request, example::HelloReply* reply) override
     {
         reply->set_message("Hello " + request->name());
         return grpc::Status::OK;
@@ -22,21 +22,20 @@ class GreeterServiceImpl final : public example::Greeter::Service
  * This should be refactored to use the libevent evsignal interface
  */
 static std::unique_ptr<struct event_base, decltype(&event_base_free)> g_base{nullptr, &event_base_free};
-static void signal_callback(int signum)
+static void signal_callback(int /*signum*/)
 {
     event_base_loopbreak(g_base.get());
 }
 
-int main(int argc, char** argv)
+int main()
 {
     GreeterServiceImpl service;
     evthread_use_pthreads();
     g_base.reset(event_base_new());
-    grpc_event_engine::experimental::SetDefaultEventEngine(
-        libevent_engine::CreateEventEngine(g_base.get(), 
-        libevent_engine::CreateExecutor()));
-
+    
     grpc::ServerBuilder builder;
+    builder.SetEventEngine(libevent_engine::CreateEventEngine(g_base.get(), 
+        libevent_engine::CreateExecutor()));
     builder.RegisterService(&service);
     builder.AddListeningPort("0.0.0.0:50051", grpc::InsecureServerCredentials());
     std::unique_ptr<grpc::Server> server = builder.BuildAndStart();

@@ -2,8 +2,8 @@
 #define GRPC_LIBEVENT_ENGINE_H
 
 #include <event2/event.h>
-
 #include <grpc/event_engine/event_engine.h>
+#include <grpcpp/grpcpp.h>
 
 /**
  * @file libevent_engine.h
@@ -50,6 +50,23 @@ namespace libevent_engine
      */
     std::shared_ptr<Executor> CreateExecutor(size_t num_threads = 0);
 
+    struct EventEngine : public ::grpc_event_engine::experimental::EventEngine
+    {
+        using OnChannelCreated =
+            absl::AnyInvocable<void(absl::StatusOr<std::shared_ptr<::grpc::Channel>>)>;
+        /**
+         * @brief Asynchronously creates a gRPC channel.
+         * @param on_channel_created Callback invoked when the channel is created or if an error occurs.
+         * @param target The target address for the channel.
+         * @param creds The channel credentials to use.
+         */
+        virtual void CreateChannelAsync(
+            OnChannelCreated on_channel_created,
+            const ::grpc::string& target,
+            const std::shared_ptr<::grpc::ChannelCredentials>& creds,
+            const ::grpc::ChannelArguments& args = ::grpc::ChannelArguments()) = 0;
+    };
+
     /**
      * @brief Creates an event engine using the specified event base and executor.
      * @param base The libevent event base to use.
@@ -58,7 +75,7 @@ namespace libevent_engine
      * @note The event engine will not take ownership of the event base. Please free it 
      * when you are done.
      */
-    std::shared_ptr<::grpc_event_engine::experimental::EventEngine> CreateEventEngine(struct event_base *base, const std::shared_ptr<Executor>& executor);
+    std::shared_ptr<EventEngine> CreateEventEngine(struct event_base *base, const std::shared_ptr<Executor>& executor);
 }
 
 #endif // GRPC_LIBEVENT_ENGINE_H

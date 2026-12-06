@@ -17,17 +17,18 @@ find_package(Libevent CONFIG REQUIRED)
 find_package(Protobuf CONFIG REQUIRED)
 
 add_library(
-    libevent_grpc
+    event_grpc
     STATIC
     ${CMAKE_CURRENT_SOURCE_DIR}/src/libevent_engine.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/timer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/listener.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/endpoint.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/dnsresolver.cpp)
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/dnsresolver.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/channel.cpp)
 target_include_directories(
-    libevent_grpc 
+    event_grpc 
     PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} 
     PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
-target_link_libraries(libevent_grpc PUBLIC gRPC::grpc libevent::core libevent::extra libevent::pthreads PRIVATE c-ares::cares)
+target_link_libraries(event_grpc PUBLIC gRPC::grpc libevent::core libevent::extra libevent::pthreads PRIVATE c-ares::cares)
 
 add_subdirectory(example)

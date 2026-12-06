@@ -5,7 +5,7 @@ Libevent implementation of the [gRPC event engine](https://grpc.github.io/grpc/c
 ## About
 
 The `grpc_event_engine` namespace exposes the `EventEngine` interface, 
-which exposes hooks for low level networking and scheduling. For most 
+which provides hooks for low level networking and scheduling. For most 
 use cases, the default implementation is sufficient. But for projects 
 that have use other IO frameworks such as Libevent, the event loop is 
 forced to compete with gRPC for CPU and memory. This implementation of 
