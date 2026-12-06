@@ -60,14 +60,15 @@ namespace libevent_engine
                 while (!tasks_.empty())
                     tasks_.pop();
             }
+            running_ = false;
             cv_.notify_all();
         }
 
         bool NextTask(Task &task)
         {
             std::unique_lock<std::mutex> lock(mutex_);
-            cv_.wait(lock, [this] { return !tasks_.empty(); });
-            if (tasks_.empty())
+            cv_.wait(lock, [this] { return !tasks_.empty() || !running_; });
+            if (!running_)
                 return false;
             task = std::move(tasks_.front());
             tasks_.pop();
@@ -89,21 +90,23 @@ namespace libevent_engine
                 } }, task);
         }
 
+        bool running_ = true;
         std::mutex mutex_;
         std::condition_variable cv_;
         std::queue<Task> tasks_;
         std::vector<std::thread> threads_;
     };
 
-    class EventEngine : public IEventEngine
+    class EventEngineImpl : public EventEngine
     {
     public:
-        EventEngine(struct event_base *base, const std::shared_ptr<Executor> &executor) : base_(base),
+        EventEngineImpl(struct event_base *base, const std::shared_ptr<Executor> &executor) : base_(base),
                                                                                           executor_(executor),
-                                                                                          timer_(NewTimer(base, executor))
+                                                                                          timer_(NewTimer(base, executor)),
+                                                                                          channel_factory_(NewAsyncChannelFactory(base, executor))
         {
         }
-        ~EventEngine() = default;
+        ~EventEngineImpl() = default;
 
         absl::StatusOr<std::unique_ptr<IListener>> CreateListener(
             Listener::AcceptCallback on_accept,
@@ -164,9 +167,25 @@ namespace libevent_engine
             return timer_->Cancel(handle.keys);
         }
 
+        void CreateChannelAsync(
+            EventEngine::OnChannelCreated on_channel_created,
+            const ::grpc::string& target,
+            const std::shared_ptr<::grpc::ChannelCredentials> &creds,
+            const ::grpc::ChannelArguments& args) override
+        {
+            ::grpc::ChannelArguments newArgs(args);
+            std::shared_ptr<grpc_event_engine::experimental::EventEngine> event_engine = shared_from_this();
+            newArgs.SetPointerWithVtable(
+                GRPC_ARG_EVENT_ENGINE,
+                &event_engine,
+                grpc_event_engine::experimental::grpc_event_engine_arg_vtable());
+            channel_factory_->CreateChannel(std::move(on_channel_created), target, creds, newArgs);
+        }
+
     private:
         struct event_base *base_;
         std::shared_ptr<Executor> executor_;
+        std::unique_ptr<IAsyncChannelFactory> channel_factory_;
         std::unique_ptr<ITimer> timer_;
     };
 
@@ -175,8 +194,8 @@ namespace libevent_engine
         return std::make_shared<ThreadpoolExecutor>(threads);
     }
 
-    std::shared_ptr<IEventEngine> CreateEventEngine(struct event_base *base, const std::shared_ptr<Executor> &executor)
+    std::shared_ptr<EventEngine> CreateEventEngine(struct event_base *base, const std::shared_ptr<Executor> &executor)
     {
-        return std::shared_ptr<IEventEngine>(new EventEngine(base, executor));
+        return std::shared_ptr<EventEngine>(new EventEngineImpl(base, executor));
     }
 }

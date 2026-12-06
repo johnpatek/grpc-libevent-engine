@@ -11,8 +11,8 @@ protobuf_generate(
 
 add_executable(client ${CMAKE_CURRENT_SOURCE_DIR}/client.cpp)
 target_include_directories(client PRIVATE ${CMAKE_CURRENT_BINARY_DIR})
-target_link_libraries(client PRIVATE example_proto_generated libevent_grpc)
+target_link_libraries(client PRIVATE example_proto_generated event_grpc)
 
 add_executable(server ${CMAKE_CURRENT_SOURCE_DIR}/server.cpp)
 target_include_directories(server PRIVATE ${CMAKE_CURRENT_BINARY_DIR})
-target_link_libraries(server PRIVATE example_proto_generated libevent_grpc)
+target_link_libraries(server PRIVATE example_proto_generated event_grpc)

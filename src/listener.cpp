@@ -74,7 +74,7 @@ namespace libevent_engine
         absl::StatusOr<int> Bind(const ResolvedAddress &addr) override
         {
             std::unique_ptr<struct evconnlistener, decltype(&evconnlistener_free)> listener{nullptr, &evconnlistener_free};
-            listener.reset(evconnlistener_new_bind(base_, ListenerCallback, this, LEV_OPT_CLOSE_ON_FREE, -1, addr.address(), addr.size()));
+            listener.reset(evconnlistener_new_bind(base_, ListenerCallback, this, LEV_OPT_CLOSE_ON_FREE | LEV_OPT_DISABLED, -1, addr.address(), addr.size()));
             if (listener == nullptr)
             {
                 return absl::InternalError(std::string("evconnlistener_new_bind failed: ") + std::strerror(errno));
@@ -113,13 +113,10 @@ namespace libevent_engine
 
         absl::Status Start() override
         {
-            /**
-             * TODO: the original version iterated over the listeners and enabled 
-             * them, but this was removed because it was (incorrectly) identified 
-             * as the source of a bug. It might be worth adding it back, as it feels 
-             * more consistent with the contract. I didn't see any problems in the 
-             * initial testing, but it's still usually best to follow a contract.
-             */
+            for (auto &listener : listeners_)
+            {
+                evconnlistener_enable(listener.get());
+            }
             return absl::OkStatus();
         }
 
